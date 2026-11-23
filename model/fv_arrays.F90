@@ -1538,7 +1538,7 @@ contains
     ! Allocate others
     allocate ( Atm%diss_est(isd:ied  ,jsd:jed  ,npz) )
     allocate ( Atm%ts(is:ie,js:je) )
-    allocate ( Atm%phis(isd:ied  ,jsd:jed  ) )
+    allocate ( Atm%phis(isd:ied  ,jsd:jed  ) ); Atm%phis=0.
     allocate ( Atm%omga(isd:ied  ,jsd:jed  ,npz) ); Atm%omga=0.
 
     allocate (   Atm%ua(isd:ied  ,jsd:jed  ,npz) )
