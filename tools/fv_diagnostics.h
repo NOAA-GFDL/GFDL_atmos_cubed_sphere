@@ -109,4 +109,5 @@
 #ifdef GFS_PHYS
      integer :: id_delp_total
 #endif
-#endif _FV_DIAG__
+!endif _FV_DIAG__
+#endif

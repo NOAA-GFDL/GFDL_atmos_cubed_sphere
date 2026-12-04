@@ -237,7 +237,8 @@ module fv_ada_nudge_mod
   character(len=*), parameter :: restart_file="INPUT/ada_driver.res.nc" ! snz
   character(len=8), dimension(4) :: dim_names_4d
 
-#ifdef ENABLE_ADA ! snz
+!ENABLE_ADA ! snz
+#ifdef ENABLE_ADA
   type(model_data_type) :: Atm_var
   type(domain2d), private, save :: filt_domain
   real, allocatable :: weight(:,:,:)
@@ -435,7 +436,8 @@ module fv_ada_nudge_mod
   call get_obs(Time, dt, zvir, ak, bk, ps, ts, ps_obs, delp, pt, nwat, q, u_obs, v_obs, t_obs, q_obs,   &
                phis, gz_int, ua, va, u_dt, v_dt, npx, npy, npz, factor, mask, bd, gridstruct, domain)
 ! *t_obs* is virtual temperature
-#ifdef ENABLE_ADA ! snz
+!ENABLE_ADA ! snz
+#ifdef ENABLE_ADA
 
 !  call get_time (time, seconds, days)
 
@@ -660,7 +662,8 @@ module fv_ada_nudge_mod
   end if
 
 
-#endif ! snz
+!endif ! snz
+#endif
 
   if ( no_obs ) then
        deallocate (ps_obs)
@@ -1806,7 +1809,8 @@ endif
       call close_file(ada_driver_restart)
     endif
 
-#endif ! snz for ENABLE_ADA
+!endif ! snz for ENABLE_ADA
+#endif
 
     module_is_initialized = .true.
 
@@ -2505,7 +2509,8 @@ endif
     deallocate ( gz3 )
     deallocate ( gz0 )
 
-#ifdef ENABLE_ADA ! snz
+!ENABLE_ADA ! snz
+#ifdef ENABLE_ADA
 
     if (open_file(ada_driver_restart, restart_file, "overwrite", domain, is_restart=.true.)) then
        call fv_io_register_axis(ada_driver_restart, numx=1, numy=1, numz=1, zsize=(/size(Atm_var%u_adj,3)/))
@@ -2547,7 +2552,8 @@ endif
     deallocate ( Atm_var%q, Atm_var%ps, Atm_var%q_adj, Atm_var%ps_adj)
 
     call ada_end()
-#endif ! snz
+!endif ! snz
+#endif
 
  end subroutine fv_ada_nudge_end
 

@@ -987,7 +987,8 @@
                delp(i,j,1) = gh0 - (radius*omega*Ubar + (Ubar*Ubar)/2.) * &
                              ( -1.*cos(agrid(i  ,j  ,1))*cos(agrid(i  ,j  ,2))*sin(alpha) + &
                                    sin(agrid(i  ,j  ,2))*cos(alpha) ) ** 2.0
-#endif FIVE_AVG
+!endif FIVE_AVG
+#endif
             enddo
          enddo
          initWindsCase=initWindsCase2
@@ -3714,7 +3715,8 @@
          call mpp_update_domains(q,domain)
       endif
 
-#endif SW_DYNAMICS
+!endif SW_DYNAMICS
+#endif
 
     call mp_update_dwinds(u, v, npx, npy, npz, domain, bd)
 

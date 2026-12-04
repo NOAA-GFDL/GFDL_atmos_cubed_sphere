@@ -402,7 +402,8 @@ contains
          if (zvir > 0.) thermostruct%pt_is_virtual = .true.
          thermostruct%pt_is_density = .false.
       endif
-#endif SW_DYNAMICS
+!endif SW_DYNAMICS
+#endif
 
   last_step = .false.
   mdt = bdt / real(k_split)
@@ -670,7 +671,8 @@ contains
           endif
          endif
       end if
-#endif !endif SW_DYNAMICS
+!endif SW_DYNAMICS
+#endif
   enddo    ! n_map loop
 
   call timing_off('FV_DYN_LOOP')
@@ -1022,7 +1024,8 @@ contains
              enddo
           enddo
        endif
-#ifdef SMALL_EARTH_TEST ! changed!!!
+!SMALL_EARTH_TEST has changed
+#ifdef SMALL_EARTH_TEST
        tau0 = tau
 #else
        tau0 = tau * sday

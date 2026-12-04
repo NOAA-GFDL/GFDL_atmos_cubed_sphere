@@ -5746,7 +5746,8 @@ subroutine eqv_pot(theta_e, pt, delp, delz, peln, pkz, q, is, ie, js, je, ng, np
 
 end subroutine eqv_pot
 
-#endif  SIMPLIFIED_THETA_E
+!endif SIMPLIFIED_THETA_E
+#endif
 
   subroutine compute_brn(ua, va, delp, delz, cape, bd, npz, Time)
 
