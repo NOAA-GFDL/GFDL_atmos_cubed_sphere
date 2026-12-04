@@ -110,6 +110,11 @@ contains
     integer :: i, run, max_run
     real(kind=4), dimension(size(array)) :: sorted_array
 
+    if (size(array) == 0) then
+       mode_1d_real4 = 0.
+       return
+    endif
+
     run = 1
     max_run = 0
 
@@ -224,6 +229,11 @@ contains
 
     integer :: i, run, max_run
     real(kind=8), dimension(size(array)) :: sorted_array
+
+    if (size(array) == 0) then
+       mode_1d_real8 = 0.
+       return
+    endif
 
     run = 1
     max_run = 0
