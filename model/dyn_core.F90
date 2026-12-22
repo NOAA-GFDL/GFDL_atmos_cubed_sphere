@@ -2219,7 +2219,7 @@ subroutine diff3d(npx, npy, npz, nq, ua, va, w, q,       &
 
 ! local
 
-    real, pointer, dimension(:,:) :: dx, dy, rarea
+    real, pointer, contiguous, dimension(:,:) :: dx, dy, rarea
     integer :: is, ie, js, je, isd, ied, jsd, jed, i, j, k
     real:: dudx(bd%isd:bd%ied,bd%jsd:bd%jed,npz)
     real:: dudy(bd%isd:bd%ied,bd%jsd:bd%jed,npz)

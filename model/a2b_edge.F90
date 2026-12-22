@@ -87,9 +87,9 @@ contains
   real:: q1(is-1:ie+1), q2(js-1:je+1)
   integer:: i, j, is1, js1, is2, js2, ie1, je1
 
-  real, pointer, dimension(:,:,:) :: grid, agrid
-  real, pointer, dimension(:,:)   :: dxa, dya
-  real(kind=R_GRID), pointer, dimension(:) :: edge_w, edge_e, edge_s, edge_n
+  real, pointer, contiguous, dimension(:,:,:) :: grid, agrid
+  real, pointer, contiguous, dimension(:,:)   :: dxa, dya
+  real(kind=R_GRID), pointer, contiguous, dimension(:) :: edge_w, edge_e, edge_s, edge_n
 
   edge_w => gridstruct%edge_w
   edge_e => gridstruct%edge_e
@@ -358,10 +358,10 @@ contains
     integer :: i,j
     integer :: is1, js1, is2, js2, ie1, je1
 
-    real, pointer, dimension(:,:,:) :: grid, agrid
-    real, pointer, dimension(:,:)   :: dxa, dya
+    real, pointer, contiguous, dimension(:,:,:) :: grid, agrid
+    real, pointer, contiguous, dimension(:,:)   :: dxa, dya
 
-  real(kind=R_GRID), pointer, dimension(:) :: edge_w, edge_e, edge_s, edge_n
+  real(kind=R_GRID), pointer, contiguous, dimension(:) :: edge_w, edge_e, edge_s, edge_n
 
   edge_w => gridstruct%edge_w
   edge_e => gridstruct%edge_e

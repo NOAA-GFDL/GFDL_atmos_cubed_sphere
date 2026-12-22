@@ -134,11 +134,11 @@
       integer :: npx, npy
       logical :: bounded_domain
 
-      real, pointer, dimension(:,:,:) :: sin_sg, cos_sg
-      real, pointer, dimension(:,:)   :: cosa_u, cosa_v
-      real, pointer, dimension(:,:)   :: sina_u, sina_v
+      real, pointer, contiguous, dimension(:,:,:) :: sin_sg, cos_sg
+      real, pointer, contiguous, dimension(:,:)   :: cosa_u, cosa_v
+      real, pointer, contiguous, dimension(:,:)   :: sina_u, sina_v
 
-      real, pointer, dimension(:,:) :: dx, dy, dxc, dyc
+      real, pointer, contiguous, dimension(:,:) :: dx, dy, dxc, dyc
 
       is  = bd%is
       ie  = bd%ie
@@ -590,15 +590,15 @@
       real :: u_lon
       integer :: i,j, is2, ie1, js2, je1, n, nt, n2, iq
 
-      real, pointer, dimension(:,:) :: area, area_c, rarea
+      real, pointer, contiguous, dimension(:,:) :: area, area_c, rarea
 
-      real, pointer, dimension(:,:,:) :: sin_sg
-      real, pointer, dimension(:,:)   :: cosa_u, cosa_v, cosa_s
-      real, pointer, dimension(:,:)   :: sina_u, sina_v
-      real, pointer, dimension(:,:)   :: rsin_u, rsin_v, rsina
-      real, pointer, dimension(:,:)   :: f0, rsin2, divg_u, divg_v
+      real, pointer, contiguous, dimension(:,:,:) :: sin_sg
+      real, pointer, contiguous, dimension(:,:)   :: cosa_u, cosa_v, cosa_s
+      real, pointer, contiguous, dimension(:,:)   :: sina_u, sina_v
+      real, pointer, contiguous, dimension(:,:)   :: rsin_u, rsin_v, rsina
+      real, pointer, contiguous, dimension(:,:)   :: f0, rsin2, divg_u, divg_v
 
-      real, pointer, dimension(:,:) ::  cosa, dx, dy, dxc, dyc, rdxa, rdya, rdx, rdy
+      real, pointer, contiguous, dimension(:,:) ::  cosa, dx, dy, dxc, dyc, rdxa, rdya, rdx, rdy
 
       integer :: is,  ie,  js,  je
       integer :: isd, ied, jsd, jed
@@ -1740,8 +1740,8 @@
    logical :: bounded_domain
 
 #ifdef USE_SG
-  real, pointer, dimension(:,:,:) :: sin_sg
-  real, pointer, dimension(:,:) ::  rdxc, rdyc, dx,dy
+  real, pointer, contiguous, dimension(:,:,:) :: sin_sg
+  real, pointer, contiguous, dimension(:,:) ::  rdxc, rdyc, dx,dy
 #endif
 
    integer :: is,  ie,  js,  je
@@ -1848,8 +1848,8 @@
  integer i,j
  integer is2, ie1
 
- real, pointer, dimension(:,:,:) :: sin_sg, cos_sg
- real, pointer, dimension(:,:) ::  dxc,dyc
+ real, pointer, contiguous, dimension(:,:,:) :: sin_sg, cos_sg
+ real, pointer, contiguous, dimension(:,:) ::  dxc,dyc
 
       integer :: is,  ie,  js,  je
       integer :: npx, npy
@@ -1956,12 +1956,12 @@
  integer i,j
 
 
-  real, pointer, dimension(:,:) :: rarea_c
+  real, pointer, contiguous, dimension(:,:) :: rarea_c
 
-  real, pointer, dimension(:,:,:) :: sin_sg, cos_sg
-  real, pointer, dimension(:,:)   :: cosa_u, cosa_v
-  real, pointer, dimension(:,:)   :: sina_u, sina_v
-  real, pointer, dimension(:,:) ::  dxc,dyc
+  real, pointer, contiguous, dimension(:,:,:) :: sin_sg, cos_sg
+  real, pointer, contiguous, dimension(:,:)   :: cosa_u, cosa_v
+  real, pointer, contiguous, dimension(:,:)   :: sina_u, sina_v
+  real, pointer, contiguous, dimension(:,:) ::  dxc,dyc
 
       integer :: isd, ied, jsd, jed
       integer :: npx, npy
@@ -2049,7 +2049,7 @@ end subroutine divergence_corner_nest
  integer i,j
  integer is2, ie1
 
- real, pointer, dimension(:,:) :: dxc, dyc, dx, dy, rarea, rarea_c
+ real, pointer, contiguous, dimension(:,:) :: dxc, dyc, dx, dy, rarea, rarea_c
 
  integer :: is,  ie,  js,  je
  integer :: isd, ied, jsd, jed
@@ -2957,10 +2957,10 @@ end subroutine ytp_v
   integer :: is,  ie,  js,  je
   integer :: isd, ied, jsd, jed
 
-  real, pointer, dimension(:,:,:) :: sin_sg
-  real, pointer, dimension(:,:)   :: cosa_u, cosa_v, cosa_s
-  real, pointer, dimension(:,:)   :: rsin_u, rsin_v, rsin2
-  real, pointer, dimension(:,:)   :: dxa,dya
+  real, pointer, contiguous, dimension(:,:,:) :: sin_sg
+  real, pointer, contiguous, dimension(:,:)   :: cosa_u, cosa_v, cosa_s
+  real, pointer, contiguous, dimension(:,:)   :: rsin_u, rsin_v, rsin2
+  real, pointer, contiguous, dimension(:,:)   :: dxa,dya
 
       is  = bd%is
       ie  = bd%ie
