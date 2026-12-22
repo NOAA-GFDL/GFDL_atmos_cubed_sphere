@@ -126,9 +126,9 @@ subroutine tracer_2d_1L(q, dp1, mfx, mfy, cx, cy, gridstruct, bd, domain, npx, n
       integer :: nsplt
       integer :: i,j,k,it,iq
 
-      real, pointer, dimension(:,:) :: area, rarea
-      real, pointer, dimension(:,:,:) :: sin_sg
-      real, pointer, dimension(:,:) :: dxa, dya, dx, dy
+      real, pointer, contiguous, dimension(:,:) :: area, rarea
+      real, pointer, contiguous, dimension(:,:,:) :: sin_sg
+      real, pointer, contiguous, dimension(:,:) :: dxa, dya, dx, dy
 
       integer :: is,  ie,  js,  je
       integer :: isd, ied, jsd, jed
@@ -359,9 +359,9 @@ subroutine tracer_2d(q, dp1, mfx, mfy, cx, cy, gridstruct, bd, domain, npx, npy,
       integer :: nsplt
       integer :: i,j,k,it,iq
 
-      real, pointer, dimension(:,:) :: area, rarea
-      real, pointer, dimension(:,:,:) :: sin_sg
-      real, pointer, dimension(:,:) :: dxa, dya, dx, dy
+      real, pointer, contiguous, dimension(:,:) :: area, rarea
+      real, pointer, contiguous, dimension(:,:,:) :: sin_sg
+      real, pointer, contiguous, dimension(:,:) :: dxa, dya, dx, dy
 
       integer :: is,  ie,  js,  je
       integer :: isd, ied, jsd, jed
@@ -611,9 +611,9 @@ subroutine tracer_2d_nested(q, dp1, mfx, mfy, cx, cy, gridstruct, bd, domain, np
       integer :: nsplt, nsplt_parent, msg_split_steps = 1
       integer :: i,j,k,it,iq
 
-      real, pointer, dimension(:,:) :: area, rarea
-      real, pointer, dimension(:,:,:) :: sin_sg
-      real, pointer, dimension(:,:) :: dxa, dya, dx, dy
+      real, pointer, contiguous, dimension(:,:) :: area, rarea
+      real, pointer, contiguous, dimension(:,:,:) :: sin_sg
+      real, pointer, contiguous, dimension(:,:) :: dxa, dya, dx, dy
 
       integer :: is,  ie,  js,  je
       integer :: isd, ied, jsd, jed

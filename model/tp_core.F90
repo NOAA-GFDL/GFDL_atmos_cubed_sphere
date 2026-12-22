@@ -1259,8 +1259,8 @@ endif
    integer i,j, n, nt, i1, i2, j1, j2
 
 #ifdef USE_SG
-   real, pointer, dimension(:,:)   :: dx, dy, rdxc, rdyc
-   real, pointer, dimension(:,:,:) :: sin_sg
+   real, pointer, contiguous, dimension(:,:)   :: dx, dy, rdxc, rdyc
+   real, pointer, contiguous, dimension(:,:,:) :: sin_sg
    dx       => gridstruct%dx
    dy       => gridstruct%dy
    rdxc     => gridstruct%rdxc
@@ -1405,8 +1405,8 @@ endif
    integer i, j, m, n, nt, i1, i2, j1, j2
 
 #ifdef USE_SG
-   real, pointer, dimension(:,:)   :: dx, dy, rdxc, rdyc
-   real, pointer, dimension(:,:,:) :: sin_sg
+   real, pointer, contiguous, dimension(:,:)   :: dx, dy, rdxc, rdyc
+   real, pointer, contiguous, dimension(:,:,:) :: sin_sg
 
    dx       => gridstruct%dx
    dy       => gridstruct%dy
@@ -1495,10 +1495,10 @@ endif
    integer i, j, m, n, nt, i1, i2, j1, j2
 
 #ifdef USE_SG
-   real, pointer, dimension(:,:)   ::  dxa,  dya,  dx6,  dy6
-   real, pointer, dimension(:,:)   :: rdxa, rdya, rdx6, rdy6
-   real, pointer, dimension(:,:)   :: sina_6
-   real, pointer, dimension(:,:,:) :: sin_sg
+   real, pointer, contiguous, dimension(:,:)   ::  dxa,  dya,  dx6,  dy6
+   real, pointer, contiguous, dimension(:,:)   :: rdxa, rdya, rdx6, rdy6
+   real, pointer, contiguous, dimension(:,:)   :: sina_6
+   real, pointer, contiguous, dimension(:,:,:) :: sin_sg
 
    sin_sg   => gridstruct%sin_sg
    sina_6   => gridstruct%sina_6
