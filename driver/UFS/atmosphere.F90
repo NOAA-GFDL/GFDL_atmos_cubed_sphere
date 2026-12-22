@@ -2258,8 +2258,15 @@ contains
            IPD_Statein%prsi(im,k)  = IPD_Statein%prsi(im,k+1) + IPD_Statein%prsl(im,k)
            IPD_Statein%prsik(im,k) = log( IPD_Statein%prsi(im,k) )
 ! Redefine mixing ratios for GFS == tracer_mass / (dry_air_mass + water_vapor_mass)
+#ifdef CCPP_32BIT
+! Divide by the layer mass that the physics and atmosphere_state_update use; with
+! 32-bit physics it differs from prsl by rounding, which adds water every step.
+           IPD_Statein%qgrs(im,k,1:nq_adv) = IPD_Statein%qgrs(im,k,1:nq_adv) &
+                                           / (IPD_Statein%prsi(im,k) - IPD_Statein%prsi(im,k+1))
+#else
            IPD_Statein%qgrs(im,k,1:nq_adv) = IPD_Statein%qgrs(im,k,1:nq_adv) &
                                                    / IPD_Statein%prsl(im,k)
+#endif
          enddo
        enddo
      else
@@ -2273,8 +2280,13 @@ contains
            IPD_Statein%prsi(im,k+1)  = IPD_Statein%prsi(im,k) + IPD_Statein%prsl(im,k)
            IPD_Statein%prsik(im,k) = log( IPD_Statein%prsi(im,k) )
 ! Redefine mixing ratios for GFS == tracer_mass / (dry_air_mass + water_vapor_mass)
+#ifdef CCPP_32BIT
+           IPD_Statein%qgrs(im,k,1:nq_adv) = IPD_Statein%qgrs(im,k,1:nq_adv) &
+                                           / (IPD_Statein%prsi(im,k+1) - IPD_Statein%prsi(im,k))
+#else
            IPD_Statein%qgrs(im,k,1:nq_adv) = IPD_Statein%qgrs(im,k,1:nq_adv) &
                                            / IPD_Statein%prsl(im,k)
+#endif
          enddo
        enddo
      endif
