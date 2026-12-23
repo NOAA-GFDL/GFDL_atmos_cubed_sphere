@@ -1719,23 +1719,30 @@ endif        ! end last_step check
  real   bet, a_bot, grat
  real   pmp_1, lac_1, pmp_2, lac_2, x0, x1
  integer i, k, im
+ real, dimension(i1:i2,km):: a1, al, ar, a6  ! a4(1:4,:,:) with unit stride in i, so the i loops vectorise
+
+  do k=1,km
+     do i=i1,i2
+        a1(i,k) = a4(1,i,k)
+     enddo
+  enddo
 
  if ( iv .eq. -2 ) then
       do i=i1,i2
          gam(i,2) = 0.5
-           q(i,1) = 1.5*a4(1,i,1)
+           q(i,1) = 1.5*a1(i,1)
       enddo
       do k=2,km-1
          do i=i1, i2
                   grat = delp(i,k-1) / delp(i,k)
                    bet =  2. + grat + grat - gam(i,k)
-                q(i,k) = (3.*(a4(1,i,k-1)+a4(1,i,k)) - q(i,k-1))/bet
+                q(i,k) = (3.*(a1(i,k-1)+a1(i,k)) - q(i,k-1))/bet
             gam(i,k+1) = grat / bet
          enddo
       enddo
       do i=i1,i2
             grat = delp(i,km-1) / delp(i,km)
-         q(i,km) = (3.*(a4(1,i,km-1)+a4(1,i,km)) - grat*qs(i) - q(i,km-1)) /  &
+         q(i,km) = (3.*(a1(i,km-1)+a1(i,km)) - grat*qs(i) - q(i,km-1)) /  &
                    (2. + grat + grat - gam(i,km))
          q(i,km+1) = qs(i)
       enddo
@@ -1748,7 +1755,7 @@ endif        ! end last_step check
   do i=i1,i2
          grat = delp(i,2) / delp(i,1)   ! grid ratio
           bet = grat*(grat+0.5)
-       q(i,1) = ( (grat+grat)*(grat+1.)*a4(1,i,1) + a4(1,i,2) ) / bet
+       q(i,1) = ( (grat+grat)*(grat+1.)*a1(i,1) + a1(i,2) ) / bet
      gam(i,1) = ( 1. + grat*(grat+1.5) ) / bet
   enddo
 
@@ -1756,14 +1763,14 @@ endif        ! end last_step check
      do i=i1,i2
            d4(i) = delp(i,k-1) / delp(i,k)
              bet =  2. + d4(i) + d4(i) - gam(i,k-1)
-          q(i,k) = ( 3.*(a4(1,i,k-1)+d4(i)*a4(1,i,k)) - q(i,k-1) )/bet
+          q(i,k) = ( 3.*(a1(i,k-1)+d4(i)*a1(i,k)) - q(i,k-1) )/bet
         gam(i,k) = d4(i) / bet
      enddo
   enddo
 
   do i=i1,i2
          a_bot = 1. + d4(i)*(d4(i)+1.5)
-     q(i,km+1) = (2.*d4(i)*(d4(i)+1.)*a4(1,i,km)+a4(1,i,km-1)-a_bot*q(i,km))  &
+     q(i,km+1) = (2.*d4(i)*(d4(i)+1.)*a1(i,km)+a1(i,km-1)-a_bot*q(i,km))  &
                / ( d4(i)*(d4(i)+0.5) - a_bot*gam(i,km) )
   enddo
 
@@ -1793,13 +1800,13 @@ endif        ! end last_step check
 
 ! Apply *large-scale* constraints
   do i=i1,i2
-     q(i,2) = min( q(i,2), max(a4(1,i,1), a4(1,i,2)) )
-     q(i,2) = max( q(i,2), min(a4(1,i,1), a4(1,i,2)) )
+     q(i,2) = min( q(i,2), max(a1(i,1), a1(i,2)) )
+     q(i,2) = max( q(i,2), min(a1(i,1), a1(i,2)) )
   enddo
 
   do k=2,km
      do i=i1,i2
-        gam(i,k) = a4(1,i,k) - a4(1,i,k-1)
+        gam(i,k) = a1(i,k) - a1(i,k-1)
      enddo
   enddo
 
@@ -1808,15 +1815,15 @@ endif        ! end last_step check
      do i=i1,i2
         if ( gam(i,k-1)*gam(i,k+1)>0. ) then
 ! Apply large-scale constraint to ALL fields if not local max/min
-             q(i,k) = min( q(i,k), max(a4(1,i,k-1),a4(1,i,k)) )
-             q(i,k) = max( q(i,k), min(a4(1,i,k-1),a4(1,i,k)) )
+             q(i,k) = min( q(i,k), max(a1(i,k-1),a1(i,k)) )
+             q(i,k) = max( q(i,k), min(a1(i,k-1),a1(i,k)) )
         else
           if ( gam(i,k-1) > 0. ) then
 ! There exists a local max
-               q(i,k) = max(q(i,k), min(a4(1,i,k-1),a4(1,i,k)))
+               q(i,k) = max(q(i,k), min(a1(i,k-1),a1(i,k)))
           else
 ! There exists a local min
-               q(i,k) = min(q(i,k), max(a4(1,i,k-1),a4(1,i,k)))
+               q(i,k) = min(q(i,k), max(a1(i,k-1),a1(i,k)))
                if ( iv==0 ) q(i,k) = max(0., q(i,k))
           endif
         endif
@@ -1825,21 +1832,21 @@ endif        ! end last_step check
 
 ! Bottom:
   do i=i1,i2
-     q(i,km) = min( q(i,km), max(a4(1,i,km-1), a4(1,i,km)) )
-     q(i,km) = max( q(i,km), min(a4(1,i,km-1), a4(1,i,km)) )
+     q(i,km) = min( q(i,km), max(a1(i,km-1), a1(i,km)) )
+     q(i,km) = max( q(i,km), min(a1(i,km-1), a1(i,km)) )
   enddo
 
   do k=1,km
      do i=i1,i2
-        a4(2,i,k) = q(i,k  )
-        a4(3,i,k) = q(i,k+1)
+        al(i,k) = q(i,k  )
+        ar(i,k) = q(i,k+1)
      enddo
   enddo
 
   do k=1,km
      if ( k==1 .or. k==km ) then
        do i=i1,i2
-          extm(i,k) = (a4(2,i,k)-a4(1,i,k)) * (a4(3,i,k)-a4(1,i,k)) > 0.
+          extm(i,k) = (al(i,k)-a1(i,k)) * (ar(i,k)-a1(i,k)) > 0.
        enddo
      else
        do i=i1,i2
@@ -1848,11 +1855,11 @@ endif        ! end last_step check
      endif
      if ( abs(kord) > 9 ) then
        do i=i1,i2
-          x0 = 2.*a4(1,i,k) - (a4(2,i,k)+a4(3,i,k))
-          x1 = abs(a4(2,i,k)-a4(3,i,k))
-          a4(4,i,k) = 3.*x0
+          x0 = 2.*a1(i,k) - (al(i,k)+ar(i,k))
+          x1 = abs(al(i,k)-ar(i,k))
+          a6(i,k) = 3.*x0
           ext5(i,k) = abs(x0) > x1
-          ext6(i,k) = abs(a4(4,i,k)) > x1
+          ext6(i,k) = abs(a6(i,k)) > x1
        enddo
      endif
   enddo
@@ -1865,32 +1872,32 @@ endif        ! end last_step check
 
   if ( iv==0 ) then
      do i=i1,i2
-        a4(2,i,1) = max(0., a4(2,i,1))
+        al(i,1) = max(0., al(i,1))
      enddo
   elseif ( iv==-1 ) then
       do i=i1,i2
-         if ( a4(2,i,1)*a4(1,i,1) <= 0. ) a4(2,i,1) = 0.
+         if ( al(i,1)*a1(i,1) <= 0. ) al(i,1) = 0.
       enddo
   elseif ( iv==2 ) then
      do i=i1,i2
-        a4(2,i,1) = a4(1,i,1)
-        a4(3,i,1) = a4(1,i,1)
-        a4(4,i,1) = 0.
+        al(i,1) = a1(i,1)
+        ar(i,1) = a1(i,1)
+        a6(i,1) = 0.
      enddo
   endif
 
   if ( iv/=2 ) then
      do i=i1,i2
-        a4(4,i,1) = 3.*(2.*a4(1,i,1) - (a4(2,i,1)+a4(3,i,1)))
+        a6(i,1) = 3.*(2.*a1(i,1) - (al(i,1)+ar(i,1)))
      enddo
-     call cs_limiters(im, extm(i1,1), a4(1,i1,1), 1)
+     call cs_limiters(im, extm(i1,1), a1(i1,1), al(i1,1), ar(i1,1), a6(i1,1), 1)
   endif
 
 ! k=2
    do i=i1,i2
-      a4(4,i,2) = 3.*(2.*a4(1,i,2) - (a4(2,i,2)+a4(3,i,2)))
+      a6(i,2) = 3.*(2.*a1(i,2) - (al(i,2)+ar(i,2)))
    enddo
-   call cs_limiters(im, extm(i1,2), a4(1,i1,2), 2)
+   call cs_limiters(im, extm(i1,2), a1(i1,2), al(i1,2), ar(i1,2), a6(i1,2), 2)
 
 !-------------------------------------
 ! Huynh's 2nd constraint for interior:
@@ -1899,49 +1906,49 @@ endif        ! end last_step check
      if ( abs(kord)<9 ) then
        do i=i1,i2
 ! Left  edges
-          pmp_1 = a4(1,i,k) - 2.*gam(i,k+1)
+          pmp_1 = a1(i,k) - 2.*gam(i,k+1)
           lac_1 = pmp_1 + 1.5*gam(i,k+2)
-          a4(2,i,k) = min(max(a4(2,i,k), min(a4(1,i,k), pmp_1, lac_1)),   &
-                                         max(a4(1,i,k), pmp_1, lac_1) )
+          al(i,k) = min(max(al(i,k), min(a1(i,k), pmp_1, lac_1)),   &
+                                         max(a1(i,k), pmp_1, lac_1) )
 ! Right edges
-          pmp_2 = a4(1,i,k) + 2.*gam(i,k)
+          pmp_2 = a1(i,k) + 2.*gam(i,k)
           lac_2 = pmp_2 - 1.5*gam(i,k-1)
-          a4(3,i,k) = min(max(a4(3,i,k), min(a4(1,i,k), pmp_2, lac_2)),    &
-                                         max(a4(1,i,k), pmp_2, lac_2) )
+          ar(i,k) = min(max(ar(i,k), min(a1(i,k), pmp_2, lac_2)),    &
+                                         max(a1(i,k), pmp_2, lac_2) )
 
-          a4(4,i,k) = 3.*(2.*a4(1,i,k) - (a4(2,i,k)+a4(3,i,k)))
+          a6(i,k) = 3.*(2.*a1(i,k) - (al(i,k)+ar(i,k)))
        enddo
 
      elseif ( abs(kord)==9 ) then
        do i=i1,i2
           if ( extm(i,k) .and. extm(i,k-1) ) then
 ! grid-scale 2-delta-z wave detected
-               a4(2,i,k) = a4(1,i,k)
-               a4(3,i,k) = a4(1,i,k)
-               a4(4,i,k) = 0.
+               al(i,k) = a1(i,k)
+               ar(i,k) = a1(i,k)
+               a6(i,k) = 0.
           else if ( extm(i,k) .and. extm(i,k+1) ) then
 ! grid-scale 2-delta-z wave detected
-               a4(2,i,k) = a4(1,i,k)
-               a4(3,i,k) = a4(1,i,k)
-               a4(4,i,k) = 0.
-          else if ( extm(i,k) .and. a4(1,i,k)<qmin ) then
+               al(i,k) = a1(i,k)
+               ar(i,k) = a1(i,k)
+               a6(i,k) = 0.
+          else if ( extm(i,k) .and. a1(i,k)<qmin ) then
 ! grid-scale 2-delta-z wave detected
-               a4(2,i,k) = a4(1,i,k)
-               a4(3,i,k) = a4(1,i,k)
-               a4(4,i,k) = 0.
+               al(i,k) = a1(i,k)
+               ar(i,k) = a1(i,k)
+               a6(i,k) = 0.
           else
-            a4(4,i,k) = 3.*(2.*a4(1,i,k) - (a4(2,i,k)+a4(3,i,k)))
+            a6(i,k) = 3.*(2.*a1(i,k) - (al(i,k)+ar(i,k)))
 ! Check within the smooth region if subgrid profile is non-monotonic
-            if( abs(a4(4,i,k)) > abs(a4(2,i,k)-a4(3,i,k)) ) then
-                  pmp_1 = a4(1,i,k) - 2.*gam(i,k+1)
+            if( abs(a6(i,k)) > abs(al(i,k)-ar(i,k)) ) then
+                  pmp_1 = a1(i,k) - 2.*gam(i,k+1)
                   lac_1 = pmp_1 + 1.5*gam(i,k+2)
-              a4(2,i,k) = min(max(a4(2,i,k), min(a4(1,i,k), pmp_1, lac_1)),  &
-                                             max(a4(1,i,k), pmp_1, lac_1) )
-                  pmp_2 = a4(1,i,k) + 2.*gam(i,k)
+              al(i,k) = min(max(al(i,k), min(a1(i,k), pmp_1, lac_1)),  &
+                                             max(a1(i,k), pmp_1, lac_1) )
+                  pmp_2 = a1(i,k) + 2.*gam(i,k)
                   lac_2 = pmp_2 - 1.5*gam(i,k-1)
-              a4(3,i,k) = min(max(a4(3,i,k), min(a4(1,i,k), pmp_2, lac_2)),  &
-                                             max(a4(1,i,k), pmp_2, lac_2) )
-              a4(4,i,k) = 3.*(2.*a4(1,i,k) - (a4(2,i,k)+a4(3,i,k)))
+              ar(i,k) = min(max(ar(i,k), min(a1(i,k), pmp_2, lac_2)),  &
+                                             max(a1(i,k), pmp_2, lac_2) )
+              a6(i,k) = 3.*(2.*a1(i,k) - (al(i,k)+ar(i,k)))
             endif
           endif
        enddo
@@ -1949,53 +1956,53 @@ endif        ! end last_step check
        do i=i1,i2
           if( ext5(i,k) ) then
               if( ext5(i,k-1) .or. ext5(i,k+1) ) then
-                   a4(2,i,k) = a4(1,i,k)
-                   a4(3,i,k) = a4(1,i,k)
+                   al(i,k) = a1(i,k)
+                   ar(i,k) = a1(i,k)
               elseif ( ext6(i,k-1) .or. ext6(i,k+1) ) then
-                   pmp_1 = a4(1,i,k) - 2.*gam(i,k+1)
+                   pmp_1 = a1(i,k) - 2.*gam(i,k+1)
                    lac_1 = pmp_1 + 1.5*gam(i,k+2)
-                   a4(2,i,k) = min(max(a4(2,i,k), min(a4(1,i,k), pmp_1, lac_1)),  &
-                                                  max(a4(1,i,k), pmp_1, lac_1) )
-                   pmp_2 = a4(1,i,k) + 2.*gam(i,k)
+                   al(i,k) = min(max(al(i,k), min(a1(i,k), pmp_1, lac_1)),  &
+                                                  max(a1(i,k), pmp_1, lac_1) )
+                   pmp_2 = a1(i,k) + 2.*gam(i,k)
                    lac_2 = pmp_2 - 1.5*gam(i,k-1)
-                   a4(3,i,k) = min(max(a4(3,i,k), min(a4(1,i,k), pmp_2, lac_2)),  &
-                                                  max(a4(1,i,k), pmp_2, lac_2) )
+                   ar(i,k) = min(max(ar(i,k), min(a1(i,k), pmp_2, lac_2)),  &
+                                                  max(a1(i,k), pmp_2, lac_2) )
               endif
           elseif( ext6(i,k) ) then
               if( ext5(i,k-1) .or. ext5(i,k+1) ) then
-                  pmp_1 = a4(1,i,k) - 2.*gam(i,k+1)
+                  pmp_1 = a1(i,k) - 2.*gam(i,k+1)
                   lac_1 = pmp_1 + 1.5*gam(i,k+2)
-                  a4(2,i,k) = min(max(a4(2,i,k), min(a4(1,i,k), pmp_1, lac_1)),  &
-                                                 max(a4(1,i,k), pmp_1, lac_1) )
-                  pmp_2 = a4(1,i,k) + 2.*gam(i,k)
+                  al(i,k) = min(max(al(i,k), min(a1(i,k), pmp_1, lac_1)),  &
+                                                 max(a1(i,k), pmp_1, lac_1) )
+                  pmp_2 = a1(i,k) + 2.*gam(i,k)
                   lac_2 = pmp_2 - 1.5*gam(i,k-1)
-                  a4(3,i,k) = min(max(a4(3,i,k), min(a4(1,i,k), pmp_2, lac_2)),  &
-                                                 max(a4(1,i,k), pmp_2, lac_2) )
+                  ar(i,k) = min(max(ar(i,k), min(a1(i,k), pmp_2, lac_2)),  &
+                                                 max(a1(i,k), pmp_2, lac_2) )
               endif
           endif
        enddo
        do i=i1,i2
-          a4(4,i,k) = 3.*(2.*a4(1,i,k) - (a4(2,i,k)+a4(3,i,k)))
+          a6(i,k) = 3.*(2.*a1(i,k) - (al(i,k)+ar(i,k)))
        enddo
      elseif ( abs(kord)==12 ) then
        do i=i1,i2
           if( extm(i,k) ) then
-              a4(2,i,k) = a4(1,i,k)
-              a4(3,i,k) = a4(1,i,k)
-              a4(4,i,k) = 0.
+              al(i,k) = a1(i,k)
+              ar(i,k) = a1(i,k)
+              a6(i,k) = 0.
           else        ! not a local extremum
-            a4(4,i,k) = 6.*a4(1,i,k) - 3.*(a4(2,i,k)+a4(3,i,k))
+            a6(i,k) = 6.*a1(i,k) - 3.*(al(i,k)+ar(i,k))
 ! Check within the smooth region if subgrid profile is non-monotonic
-            if( abs(a4(4,i,k)) > abs(a4(2,i,k)-a4(3,i,k)) ) then
-                  pmp_1 = a4(1,i,k) - 2.*gam(i,k+1)
+            if( abs(a6(i,k)) > abs(al(i,k)-ar(i,k)) ) then
+                  pmp_1 = a1(i,k) - 2.*gam(i,k+1)
                   lac_1 = pmp_1 + 1.5*gam(i,k+2)
-              a4(2,i,k) = min(max(a4(2,i,k), min(a4(1,i,k), pmp_1, lac_1)),  &
-                                             max(a4(1,i,k), pmp_1, lac_1) )
-                  pmp_2 = a4(1,i,k) + 2.*gam(i,k)
+              al(i,k) = min(max(al(i,k), min(a1(i,k), pmp_1, lac_1)),  &
+                                             max(a1(i,k), pmp_1, lac_1) )
+                  pmp_2 = a1(i,k) + 2.*gam(i,k)
                   lac_2 = pmp_2 - 1.5*gam(i,k-1)
-              a4(3,i,k) = min(max(a4(3,i,k), min(a4(1,i,k), pmp_2, lac_2)),  &
-                                             max(a4(1,i,k), pmp_2, lac_2) )
-              a4(4,i,k) = 6.*a4(1,i,k) - 3.*(a4(2,i,k)+a4(3,i,k))
+              ar(i,k) = min(max(ar(i,k), min(a1(i,k), pmp_2, lac_2)),  &
+                                             max(a1(i,k), pmp_2, lac_2) )
+              a6(i,k) = 6.*a1(i,k) - 3.*(al(i,k)+ar(i,k))
             endif
           endif
        enddo
@@ -2004,83 +2011,83 @@ endif        ! end last_step check
           if( ext6(i,k) ) then
              if ( ext6(i,k-1) .and. ext6(i,k+1) ) then
 ! grid-scale 2-delta-z wave detected
-                 a4(2,i,k) = a4(1,i,k)
-                 a4(3,i,k) = a4(1,i,k)
+                 al(i,k) = a1(i,k)
+                 ar(i,k) = a1(i,k)
              endif
           endif
        enddo
        do i=i1,i2
-          a4(4,i,k) = 3.*(2.*a4(1,i,k) - (a4(2,i,k)+a4(3,i,k)))
+          a6(i,k) = 3.*(2.*a1(i,k) - (al(i,k)+ar(i,k)))
        enddo
      elseif ( abs(kord)==14 ) then
 
        do i=i1,i2
-          a4(4,i,k) = 3.*(2.*a4(1,i,k) - (a4(2,i,k)+a4(3,i,k)))
+          a6(i,k) = 3.*(2.*a1(i,k) - (al(i,k)+ar(i,k)))
        enddo
 
      elseif ( abs(kord)==15 ) then   ! Revised abs(kord)=9 scheme
        do i=i1,i2
           if ( ext5(i,k) .and. ext5(i,k-1) ) then
-               a4(2,i,k) = a4(1,i,k)
-               a4(3,i,k) = a4(1,i,k)
+               al(i,k) = a1(i,k)
+               ar(i,k) = a1(i,k)
           else if ( ext5(i,k) .and. ext5(i,k+1) ) then
-               a4(2,i,k) = a4(1,i,k)
-               a4(3,i,k) = a4(1,i,k)
-          else if ( ext5(i,k) .and. a4(1,i,k)<qmin ) then
-               a4(2,i,k) = a4(1,i,k)
-               a4(3,i,k) = a4(1,i,k)
+               al(i,k) = a1(i,k)
+               ar(i,k) = a1(i,k)
+          else if ( ext5(i,k) .and. a1(i,k)<qmin ) then
+               al(i,k) = a1(i,k)
+               ar(i,k) = a1(i,k)
           elseif( ext6(i,k) ) then
-                  pmp_1 = a4(1,i,k) - 2.*gam(i,k+1)
+                  pmp_1 = a1(i,k) - 2.*gam(i,k+1)
                   lac_1 = pmp_1 + 1.5*gam(i,k+2)
-              a4(2,i,k) = min(max(a4(2,i,k), min(a4(1,i,k), pmp_1, lac_1)),  &
-                                             max(a4(1,i,k), pmp_1, lac_1) )
-                  pmp_2 = a4(1,i,k) + 2.*gam(i,k)
+              al(i,k) = min(max(al(i,k), min(a1(i,k), pmp_1, lac_1)),  &
+                                             max(a1(i,k), pmp_1, lac_1) )
+                  pmp_2 = a1(i,k) + 2.*gam(i,k)
                   lac_2 = pmp_2 - 1.5*gam(i,k-1)
-              a4(3,i,k) = min(max(a4(3,i,k), min(a4(1,i,k), pmp_2, lac_2)),  &
-                                             max(a4(1,i,k), pmp_2, lac_2) )
+              ar(i,k) = min(max(ar(i,k), min(a1(i,k), pmp_2, lac_2)),  &
+                                             max(a1(i,k), pmp_2, lac_2) )
           endif
        enddo
        do i=i1,i2
-          a4(4,i,k) = 3.*(2.*a4(1,i,k) - (a4(2,i,k)+a4(3,i,k)))
+          a6(i,k) = 3.*(2.*a1(i,k) - (al(i,k)+ar(i,k)))
        enddo
      elseif ( abs(kord)==16 ) then
        do i=i1,i2
           if( ext5(i,k) ) then
              if ( ext5(i,k-1) .or. ext5(i,k+1) ) then
-                 a4(2,i,k) = a4(1,i,k)
-                 a4(3,i,k) = a4(1,i,k)
+                 al(i,k) = a1(i,k)
+                 ar(i,k) = a1(i,k)
              elseif ( ext6(i,k-1) .or. ext6(i,k+1) ) then
                  ! Left  edges
-                 pmp_1 = a4(1,i,k) - 2.*gam(i,k+1)
+                 pmp_1 = a1(i,k) - 2.*gam(i,k+1)
                  lac_1 = pmp_1 + 1.5*gam(i,k+2)
-                 a4(2,i,k) = min(max(a4(2,i,k), min(a4(1,i,k), pmp_1, lac_1)),   &
-                                     max(a4(1,i,k), pmp_1, lac_1) )
+                 al(i,k) = min(max(al(i,k), min(a1(i,k), pmp_1, lac_1)),   &
+                                     max(a1(i,k), pmp_1, lac_1) )
                  ! Right edges
-                 pmp_2 = a4(1,i,k) + 2.*gam(i,k)
+                 pmp_2 = a1(i,k) + 2.*gam(i,k)
                  lac_2 = pmp_2 - 1.5*gam(i,k-1)
-                 a4(3,i,k) = min(max(a4(3,i,k), min(a4(1,i,k), pmp_2, lac_2)),    &
-                                     max(a4(1,i,k), pmp_2, lac_2) )
+                 ar(i,k) = min(max(ar(i,k), min(a1(i,k), pmp_2, lac_2)),    &
+                                     max(a1(i,k), pmp_2, lac_2) )
              endif
           endif
        enddo
        do i=i1,i2
-          a4(4,i,k) = 3.*(2.*a4(1,i,k) - (a4(2,i,k)+a4(3,i,k)))
+          a6(i,k) = 3.*(2.*a1(i,k) - (al(i,k)+ar(i,k)))
        enddo
      else      ! kord = 11, 13
        do i=i1,i2
-         if ( ext5(i,k) .and. (ext5(i,k-1).or.ext5(i,k+1).or.a4(1,i,k)<qmin) ) then
+         if ( ext5(i,k) .and. (ext5(i,k-1).or.ext5(i,k+1).or.a1(i,k)<qmin) ) then
 ! Noisy region:
-              a4(2,i,k) = a4(1,i,k)
-              a4(3,i,k) = a4(1,i,k)
-              a4(4,i,k) = 0.
+              al(i,k) = a1(i,k)
+              ar(i,k) = a1(i,k)
+              a6(i,k) = 0.
          else
-              a4(4,i,k) = 3.*(2.*a4(1,i,k) - (a4(2,i,k)+a4(3,i,k)))
+              a6(i,k) = 3.*(2.*a1(i,k) - (al(i,k)+ar(i,k)))
          endif
        enddo
      endif
 
 ! Additional constraint to ensure positivity
-     if ( iv==0 ) call cs_limiters(im, extm(i1,k), a4(1,i1,k), 0)
+     if ( iv==0 ) call cs_limiters(im, extm(i1,k), a1(i1,k), al(i1,k), ar(i1,k), a6(i1,k), 0)
 
   enddo      ! k-loop
 
@@ -2089,22 +2096,29 @@ endif        ! end last_step check
 !----------------------------------
   if ( iv==0 ) then
      do i=i1,i2
-        a4(3,i,km) = max(0., a4(3,i,km))
+        ar(i,km) = max(0., ar(i,km))
      enddo
   elseif ( iv .eq. -1 ) then
       do i=i1,i2
-         if ( a4(3,i,km)*a4(1,i,km) <= 0. )  a4(3,i,km) = 0.
+         if ( ar(i,km)*a1(i,km) <= 0. )  ar(i,km) = 0.
       enddo
   endif
 
   do k=km-1,km
      do i=i1,i2
-        a4(4,i,k) = 3.*(2.*a4(1,i,k) - (a4(2,i,k)+a4(3,i,k)))
+        a6(i,k) = 3.*(2.*a1(i,k) - (al(i,k)+ar(i,k)))
      enddo
-     if(k==(km-1)) call cs_limiters(im, extm(i1,k), a4(1,i1,k), 2)
-     if(k== km   ) call cs_limiters(im, extm(i1,k), a4(1,i1,k), 1)
+     if(k==(km-1)) call cs_limiters(im, extm(i1,k), a1(i1,k), al(i1,k), ar(i1,k), a6(i1,k), 2)
+     if(k== km   ) call cs_limiters(im, extm(i1,k), a1(i1,k), al(i1,k), ar(i1,k), a6(i1,k), 1)
   enddo
 
+  do k=1,km
+     do i=i1,i2
+        a4(2,i,k) = al(i,k)
+        a4(3,i,k) = ar(i,k)
+        a4(4,i,k) = a6(i,k)
+     enddo
+  enddo
  end subroutine scalar_profile
 
  subroutine cs_profile(qs, a4, delp, km, i1, i2, iv, kord)
@@ -2127,23 +2141,30 @@ endif        ! end last_step check
  real   bet, a_bot, grat
  real   pmp_1, lac_1, pmp_2, lac_2, x0, x1
  integer i, k, im
+ real, dimension(i1:i2,km):: a1, al, ar, a6  ! a4(1:4,:,:) with unit stride in i, so the i loops vectorise
+
+  do k=1,km
+     do i=i1,i2
+        a1(i,k) = a4(1,i,k)
+     enddo
+  enddo
 
  if ( iv .eq. -2 ) then
       do i=i1,i2
          gam(i,2) = 0.5
-           q(i,1) = 1.5*a4(1,i,1)
+           q(i,1) = 1.5*a1(i,1)
       enddo
       do k=2,km-1
          do i=i1, i2
                   grat = delp(i,k-1) / delp(i,k)
                    bet =  2. + grat + grat - gam(i,k)
-                q(i,k) = (3.*(a4(1,i,k-1)+a4(1,i,k)) - q(i,k-1))/bet
+                q(i,k) = (3.*(a1(i,k-1)+a1(i,k)) - q(i,k-1))/bet
             gam(i,k+1) = grat / bet
          enddo
       enddo
       do i=i1,i2
             grat = delp(i,km-1) / delp(i,km)
-         q(i,km) = (3.*(a4(1,i,km-1)+a4(1,i,km)) - grat*qs(i) - q(i,km-1)) /  &
+         q(i,km) = (3.*(a1(i,km-1)+a1(i,km)) - grat*qs(i) - q(i,km-1)) /  &
                    (2. + grat + grat - gam(i,km))
          q(i,km+1) = qs(i)
       enddo
@@ -2156,7 +2177,7 @@ endif        ! end last_step check
   do i=i1,i2
          grat = delp(i,2) / delp(i,1)   ! grid ratio
           bet = grat*(grat+0.5)
-       q(i,1) = ( (grat+grat)*(grat+1.)*a4(1,i,1) + a4(1,i,2) ) / bet
+       q(i,1) = ( (grat+grat)*(grat+1.)*a1(i,1) + a1(i,2) ) / bet
      gam(i,1) = ( 1. + grat*(grat+1.5) ) / bet
   enddo
 
@@ -2164,14 +2185,14 @@ endif        ! end last_step check
      do i=i1,i2
            d4(i) = delp(i,k-1) / delp(i,k)
              bet =  2. + d4(i) + d4(i) - gam(i,k-1)
-          q(i,k) = ( 3.*(a4(1,i,k-1)+d4(i)*a4(1,i,k)) - q(i,k-1) )/bet
+          q(i,k) = ( 3.*(a1(i,k-1)+d4(i)*a1(i,k)) - q(i,k-1) )/bet
         gam(i,k) = d4(i) / bet
      enddo
   enddo
 
   do i=i1,i2
          a_bot = 1. + d4(i)*(d4(i)+1.5)
-     q(i,km+1) = (2.*d4(i)*(d4(i)+1.)*a4(1,i,km)+a4(1,i,km-1)-a_bot*q(i,km))  &
+     q(i,km+1) = (2.*d4(i)*(d4(i)+1.)*a1(i,km)+a1(i,km-1)-a_bot*q(i,km))  &
                / ( d4(i)*(d4(i)+0.5) - a_bot*gam(i,km) )
   enddo
 
@@ -2201,13 +2222,13 @@ endif        ! end last_step check
 
 ! Apply *large-scale* constraints
   do i=i1,i2
-     q(i,2) = min( q(i,2), max(a4(1,i,1), a4(1,i,2)) )
-     q(i,2) = max( q(i,2), min(a4(1,i,1), a4(1,i,2)) )
+     q(i,2) = min( q(i,2), max(a1(i,1), a1(i,2)) )
+     q(i,2) = max( q(i,2), min(a1(i,1), a1(i,2)) )
   enddo
 
   do k=2,km
      do i=i1,i2
-        gam(i,k) = a4(1,i,k) - a4(1,i,k-1)
+        gam(i,k) = a1(i,k) - a1(i,k-1)
      enddo
   enddo
 
@@ -2216,15 +2237,15 @@ endif        ! end last_step check
      do i=i1,i2
         if ( gam(i,k-1)*gam(i,k+1)>0. ) then
 ! Apply large-scale constraint to ALL fields if not local max/min
-             q(i,k) = min( q(i,k), max(a4(1,i,k-1),a4(1,i,k)) )
-             q(i,k) = max( q(i,k), min(a4(1,i,k-1),a4(1,i,k)) )
+             q(i,k) = min( q(i,k), max(a1(i,k-1),a1(i,k)) )
+             q(i,k) = max( q(i,k), min(a1(i,k-1),a1(i,k)) )
         else
           if ( gam(i,k-1) > 0. ) then
 ! There exists a local max
-               q(i,k) = max(q(i,k), min(a4(1,i,k-1),a4(1,i,k)))
+               q(i,k) = max(q(i,k), min(a1(i,k-1),a1(i,k)))
           else
 ! There exists a local min
-                 q(i,k) = min(q(i,k), max(a4(1,i,k-1),a4(1,i,k)))
+                 q(i,k) = min(q(i,k), max(a1(i,k-1),a1(i,k)))
                if ( iv==0 ) q(i,k) = max(0., q(i,k))
           endif
         endif
@@ -2233,21 +2254,21 @@ endif        ! end last_step check
 
 ! Bottom:
   do i=i1,i2
-     q(i,km) = min( q(i,km), max(a4(1,i,km-1), a4(1,i,km)) )
-     q(i,km) = max( q(i,km), min(a4(1,i,km-1), a4(1,i,km)) )
+     q(i,km) = min( q(i,km), max(a1(i,km-1), a1(i,km)) )
+     q(i,km) = max( q(i,km), min(a1(i,km-1), a1(i,km)) )
   enddo
 
   do k=1,km
      do i=i1,i2
-        a4(2,i,k) = q(i,k  )
-        a4(3,i,k) = q(i,k+1)
+        al(i,k) = q(i,k  )
+        ar(i,k) = q(i,k+1)
      enddo
   enddo
 
   do k=1,km
      if ( k==1 .or. k==km ) then
        do i=i1,i2
-          extm(i,k) = (a4(2,i,k)-a4(1,i,k)) * (a4(3,i,k)-a4(1,i,k)) > 0.
+          extm(i,k) = (al(i,k)-a1(i,k)) * (ar(i,k)-a1(i,k)) > 0.
        enddo
      else
        do i=i1,i2
@@ -2256,11 +2277,11 @@ endif        ! end last_step check
      endif
      if ( abs(kord) > 9 ) then
        do i=i1,i2
-          x0 = 2.*a4(1,i,k) - (a4(2,i,k)+a4(3,i,k))
-          x1 = abs(a4(2,i,k)-a4(3,i,k))
-          a4(4,i,k) = 3.*x0
+          x0 = 2.*a1(i,k) - (al(i,k)+ar(i,k))
+          x1 = abs(al(i,k)-ar(i,k))
+          a6(i,k) = 3.*x0
           ext5(i,k) = abs(x0) > x1
-          ext6(i,k) = abs(a4(4,i,k)) > x1
+          ext6(i,k) = abs(a6(i,k)) > x1
        enddo
      endif
   enddo
@@ -2273,32 +2294,32 @@ endif        ! end last_step check
 
   if ( iv==0 ) then
      do i=i1,i2
-        a4(2,i,1) = max(0., a4(2,i,1))
+        al(i,1) = max(0., al(i,1))
      enddo
   elseif ( iv==-1 ) then
       do i=i1,i2
-         if ( a4(2,i,1)*a4(1,i,1) <= 0. ) a4(2,i,1) = 0.
+         if ( al(i,1)*a1(i,1) <= 0. ) al(i,1) = 0.
       enddo
   elseif ( iv==2 ) then
      do i=i1,i2
-        a4(2,i,1) = a4(1,i,1)
-        a4(3,i,1) = a4(1,i,1)
-        a4(4,i,1) = 0.
+        al(i,1) = a1(i,1)
+        ar(i,1) = a1(i,1)
+        a6(i,1) = 0.
      enddo
   endif
 
   if ( iv/=2 ) then
      do i=i1,i2
-        a4(4,i,1) = 3.*(2.*a4(1,i,1) - (a4(2,i,1)+a4(3,i,1)))
+        a6(i,1) = 3.*(2.*a1(i,1) - (al(i,1)+ar(i,1)))
      enddo
-     call cs_limiters(im, extm(i1,1), a4(1,i1,1), 1)
+     call cs_limiters(im, extm(i1,1), a1(i1,1), al(i1,1), ar(i1,1), a6(i1,1), 1)
   endif
 
 ! k=2
    do i=i1,i2
-      a4(4,i,2) = 3.*(2.*a4(1,i,2) - (a4(2,i,2)+a4(3,i,2)))
+      a6(i,2) = 3.*(2.*a1(i,2) - (al(i,2)+ar(i,2)))
    enddo
-   call cs_limiters(im, extm(i1,2), a4(1,i1,2), 2)
+   call cs_limiters(im, extm(i1,2), a1(i1,2), al(i1,2), ar(i1,2), a6(i1,2), 2)
 
 !-------------------------------------
 ! Huynh's 2nd constraint for interior:
@@ -2307,44 +2328,44 @@ endif        ! end last_step check
      if ( abs(kord)<9 ) then
        do i=i1,i2
 ! Left  edges
-          pmp_1 = a4(1,i,k) - 2.*gam(i,k+1)
+          pmp_1 = a1(i,k) - 2.*gam(i,k+1)
           lac_1 = pmp_1 + 1.5*gam(i,k+2)
-          a4(2,i,k) = min(max(a4(2,i,k), min(a4(1,i,k), pmp_1, lac_1)),   &
-                                         max(a4(1,i,k), pmp_1, lac_1) )
+          al(i,k) = min(max(al(i,k), min(a1(i,k), pmp_1, lac_1)),   &
+                                         max(a1(i,k), pmp_1, lac_1) )
 ! Right edges
-          pmp_2 = a4(1,i,k) + 2.*gam(i,k)
+          pmp_2 = a1(i,k) + 2.*gam(i,k)
           lac_2 = pmp_2 - 1.5*gam(i,k-1)
-          a4(3,i,k) = min(max(a4(3,i,k), min(a4(1,i,k), pmp_2, lac_2)),    &
-                                         max(a4(1,i,k), pmp_2, lac_2) )
+          ar(i,k) = min(max(ar(i,k), min(a1(i,k), pmp_2, lac_2)),    &
+                                         max(a1(i,k), pmp_2, lac_2) )
 
-          a4(4,i,k) = 3.*(2.*a4(1,i,k) - (a4(2,i,k)+a4(3,i,k)))
+          a6(i,k) = 3.*(2.*a1(i,k) - (al(i,k)+ar(i,k)))
        enddo
 
      elseif ( abs(kord)==9 ) then
        do i=i1,i2
           if ( extm(i,k) .and. extm(i,k-1) ) then  ! c90_mp122
 ! grid-scale 2-delta-z wave detected
-               a4(2,i,k) = a4(1,i,k)
-               a4(3,i,k) = a4(1,i,k)
-               a4(4,i,k) = 0.
+               al(i,k) = a1(i,k)
+               ar(i,k) = a1(i,k)
+               a6(i,k) = 0.
           else if ( extm(i,k) .and. extm(i,k+1) ) then  ! c90_mp122
 ! grid-scale 2-delta-z wave detected
-               a4(2,i,k) = a4(1,i,k)
-               a4(3,i,k) = a4(1,i,k)
-               a4(4,i,k) = 0.
+               al(i,k) = a1(i,k)
+               ar(i,k) = a1(i,k)
+               a6(i,k) = 0.
           else
-            a4(4,i,k) = 6.*a4(1,i,k) - 3.*(a4(2,i,k)+a4(3,i,k))
+            a6(i,k) = 6.*a1(i,k) - 3.*(al(i,k)+ar(i,k))
 ! Check within the smooth region if subgrid profile is non-monotonic
-            if( abs(a4(4,i,k)) > abs(a4(2,i,k)-a4(3,i,k)) ) then
-                  pmp_1 = a4(1,i,k) - 2.*gam(i,k+1)
+            if( abs(a6(i,k)) > abs(al(i,k)-ar(i,k)) ) then
+                  pmp_1 = a1(i,k) - 2.*gam(i,k+1)
                   lac_1 = pmp_1 + 1.5*gam(i,k+2)
-              a4(2,i,k) = min(max(a4(2,i,k), min(a4(1,i,k), pmp_1, lac_1)),  &
-                                             max(a4(1,i,k), pmp_1, lac_1) )
-                  pmp_2 = a4(1,i,k) + 2.*gam(i,k)
+              al(i,k) = min(max(al(i,k), min(a1(i,k), pmp_1, lac_1)),  &
+                                             max(a1(i,k), pmp_1, lac_1) )
+                  pmp_2 = a1(i,k) + 2.*gam(i,k)
                   lac_2 = pmp_2 - 1.5*gam(i,k-1)
-              a4(3,i,k) = min(max(a4(3,i,k), min(a4(1,i,k), pmp_2, lac_2)),  &
-                                             max(a4(1,i,k), pmp_2, lac_2) )
-              a4(4,i,k) = 6.*a4(1,i,k) - 3.*(a4(2,i,k)+a4(3,i,k))
+              ar(i,k) = min(max(ar(i,k), min(a1(i,k), pmp_2, lac_2)),  &
+                                             max(a1(i,k), pmp_2, lac_2) )
+              a6(i,k) = 6.*a1(i,k) - 3.*(al(i,k)+ar(i,k))
             endif
           endif
        enddo
@@ -2352,54 +2373,54 @@ endif        ! end last_step check
        do i=i1,i2
           if( ext5(i,k) ) then
               if( ext5(i,k-1) .or. ext5(i,k+1) ) then
-                   a4(2,i,k) = a4(1,i,k)
-                   a4(3,i,k) = a4(1,i,k)
+                   al(i,k) = a1(i,k)
+                   ar(i,k) = a1(i,k)
               elseif ( ext6(i,k-1) .or. ext6(i,k+1) ) then
-                   pmp_1 = a4(1,i,k) - 2.*gam(i,k+1)
+                   pmp_1 = a1(i,k) - 2.*gam(i,k+1)
                    lac_1 = pmp_1 + 1.5*gam(i,k+2)
-                   a4(2,i,k) = min(max(a4(2,i,k), min(a4(1,i,k), pmp_1, lac_1)),  &
-                                                  max(a4(1,i,k), pmp_1, lac_1) )
-                   pmp_2 = a4(1,i,k) + 2.*gam(i,k)
+                   al(i,k) = min(max(al(i,k), min(a1(i,k), pmp_1, lac_1)),  &
+                                                  max(a1(i,k), pmp_1, lac_1) )
+                   pmp_2 = a1(i,k) + 2.*gam(i,k)
                    lac_2 = pmp_2 - 1.5*gam(i,k-1)
-                   a4(3,i,k) = min(max(a4(3,i,k), min(a4(1,i,k), pmp_2, lac_2)),  &
-                                                  max(a4(1,i,k), pmp_2, lac_2) )
+                   ar(i,k) = min(max(ar(i,k), min(a1(i,k), pmp_2, lac_2)),  &
+                                                  max(a1(i,k), pmp_2, lac_2) )
               endif
           elseif( ext6(i,k) ) then
               if( ext5(i,k-1) .or. ext5(i,k+1) ) then
-                  pmp_1 = a4(1,i,k) - 2.*gam(i,k+1)
+                  pmp_1 = a1(i,k) - 2.*gam(i,k+1)
                   lac_1 = pmp_1 + 1.5*gam(i,k+2)
-                  a4(2,i,k) = min(max(a4(2,i,k), min(a4(1,i,k), pmp_1, lac_1)),  &
-                                                 max(a4(1,i,k), pmp_1, lac_1) )
-                  pmp_2 = a4(1,i,k) + 2.*gam(i,k)
+                  al(i,k) = min(max(al(i,k), min(a1(i,k), pmp_1, lac_1)),  &
+                                                 max(a1(i,k), pmp_1, lac_1) )
+                  pmp_2 = a1(i,k) + 2.*gam(i,k)
                   lac_2 = pmp_2 - 1.5*gam(i,k-1)
-                  a4(3,i,k) = min(max(a4(3,i,k), min(a4(1,i,k), pmp_2, lac_2)),  &
-                                                 max(a4(1,i,k), pmp_2, lac_2) )
+                  ar(i,k) = min(max(ar(i,k), min(a1(i,k), pmp_2, lac_2)),  &
+                                                 max(a1(i,k), pmp_2, lac_2) )
               endif
           endif
        enddo
        do i=i1,i2
-          a4(4,i,k) = 3.*(2.*a4(1,i,k) - (a4(2,i,k)+a4(3,i,k)))
+          a6(i,k) = 3.*(2.*a1(i,k) - (al(i,k)+ar(i,k)))
        enddo
      elseif ( abs(kord)==12 ) then
        do i=i1,i2
           if( extm(i,k) ) then
 ! grid-scale 2-delta-z wave detected
-              a4(2,i,k) = a4(1,i,k)
-              a4(3,i,k) = a4(1,i,k)
-              a4(4,i,k) = 0.
+              al(i,k) = a1(i,k)
+              ar(i,k) = a1(i,k)
+              a6(i,k) = 0.
           else        ! not a local extremum
-            a4(4,i,k) = 6.*a4(1,i,k) - 3.*(a4(2,i,k)+a4(3,i,k))
+            a6(i,k) = 6.*a1(i,k) - 3.*(al(i,k)+ar(i,k))
 ! Check within the smooth region if subgrid profile is non-monotonic
-            if( abs(a4(4,i,k)) > abs(a4(2,i,k)-a4(3,i,k)) ) then
-                  pmp_1 = a4(1,i,k) - 2.*gam(i,k+1)
+            if( abs(a6(i,k)) > abs(al(i,k)-ar(i,k)) ) then
+                  pmp_1 = a1(i,k) - 2.*gam(i,k+1)
                   lac_1 = pmp_1 + 1.5*gam(i,k+2)
-              a4(2,i,k) = min(max(a4(2,i,k), min(a4(1,i,k), pmp_1, lac_1)),  &
-                                             max(a4(1,i,k), pmp_1, lac_1) )
-                  pmp_2 = a4(1,i,k) + 2.*gam(i,k)
+              al(i,k) = min(max(al(i,k), min(a1(i,k), pmp_1, lac_1)),  &
+                                             max(a1(i,k), pmp_1, lac_1) )
+                  pmp_2 = a1(i,k) + 2.*gam(i,k)
                   lac_2 = pmp_2 - 1.5*gam(i,k-1)
-              a4(3,i,k) = min(max(a4(3,i,k), min(a4(1,i,k), pmp_2, lac_2)),  &
-                                             max(a4(1,i,k), pmp_2, lac_2) )
-              a4(4,i,k) = 6.*a4(1,i,k) - 3.*(a4(2,i,k)+a4(3,i,k))
+              ar(i,k) = min(max(ar(i,k), min(a1(i,k), pmp_2, lac_2)),  &
+                                             max(a1(i,k), pmp_2, lac_2) )
+              a6(i,k) = 6.*a1(i,k) - 3.*(al(i,k)+ar(i,k))
             endif
           endif
        enddo
@@ -2408,18 +2429,18 @@ endif        ! end last_step check
           if( ext6(i,k) ) then
              if ( ext6(i,k-1) .and. ext6(i,k+1) ) then
 ! grid-scale 2-delta-z wave detected
-                 a4(2,i,k) = a4(1,i,k)
-                 a4(3,i,k) = a4(1,i,k)
+                 al(i,k) = a1(i,k)
+                 ar(i,k) = a1(i,k)
              endif
           endif
        enddo
        do i=i1,i2
-          a4(4,i,k) = 3.*(2.*a4(1,i,k) - (a4(2,i,k)+a4(3,i,k)))
+          a6(i,k) = 3.*(2.*a1(i,k) - (al(i,k)+ar(i,k)))
        enddo
      elseif ( abs(kord)==14 ) then
 
        do i=i1,i2
-          a4(4,i,k) = 3.*(2.*a4(1,i,k) - (a4(2,i,k)+a4(3,i,k)))
+          a6(i,k) = 3.*(2.*a1(i,k) - (al(i,k)+ar(i,k)))
        enddo
 
      elseif ( abs(kord)==15 ) then   ! revised kord=9 scehem
@@ -2427,62 +2448,62 @@ endif        ! end last_step check
           if ( ext5(i,k) ) then  ! c90_mp122
              if ( ext5(i,k-1) .or. ext5(i,k+1) ) then  ! c90_mp122
 ! grid-scale 2-delta-z wave detected
-                  a4(2,i,k) = a4(1,i,k)
-                  a4(3,i,k) = a4(1,i,k)
+                  al(i,k) = a1(i,k)
+                  ar(i,k) = a1(i,k)
              endif
           elseif( ext6(i,k) ) then
 ! Check within the smooth region if subgrid profile is non-monotonic
-                  pmp_1 = a4(1,i,k) - 2.*gam(i,k+1)
+                  pmp_1 = a1(i,k) - 2.*gam(i,k+1)
                   lac_1 = pmp_1 + 1.5*gam(i,k+2)
-              a4(2,i,k) = min(max(a4(2,i,k), min(a4(1,i,k), pmp_1, lac_1)),  &
-                                             max(a4(1,i,k), pmp_1, lac_1) )
-                  pmp_2 = a4(1,i,k) + 2.*gam(i,k)
+              al(i,k) = min(max(al(i,k), min(a1(i,k), pmp_1, lac_1)),  &
+                                             max(a1(i,k), pmp_1, lac_1) )
+                  pmp_2 = a1(i,k) + 2.*gam(i,k)
                   lac_2 = pmp_2 - 1.5*gam(i,k-1)
-              a4(3,i,k) = min(max(a4(3,i,k), min(a4(1,i,k), pmp_2, lac_2)),  &
-                                             max(a4(1,i,k), pmp_2, lac_2) )
+              ar(i,k) = min(max(ar(i,k), min(a1(i,k), pmp_2, lac_2)),  &
+                                             max(a1(i,k), pmp_2, lac_2) )
           endif
        enddo
        do i=i1,i2
-          a4(4,i,k) = 3.*(2.*a4(1,i,k) - (a4(2,i,k)+a4(3,i,k)))
+          a6(i,k) = 3.*(2.*a1(i,k) - (al(i,k)+ar(i,k)))
        enddo
      elseif ( abs(kord)==16 ) then
        do i=i1,i2
           if( ext5(i,k) ) then
              if ( ext5(i,k-1) .or. ext5(i,k+1) ) then
-                 a4(2,i,k) = a4(1,i,k)
-                 a4(3,i,k) = a4(1,i,k)
+                 al(i,k) = a1(i,k)
+                 ar(i,k) = a1(i,k)
              elseif ( ext6(i,k-1) .or. ext6(i,k+1) ) then
                  ! Left  edges
-                 pmp_1 = a4(1,i,k) - 2.*gam(i,k+1)
+                 pmp_1 = a1(i,k) - 2.*gam(i,k+1)
                  lac_1 = pmp_1 + 1.5*gam(i,k+2)
-                 a4(2,i,k) = min(max(a4(2,i,k), min(a4(1,i,k), pmp_1, lac_1)),   &
-                                     max(a4(1,i,k), pmp_1, lac_1) )
+                 al(i,k) = min(max(al(i,k), min(a1(i,k), pmp_1, lac_1)),   &
+                                     max(a1(i,k), pmp_1, lac_1) )
                  ! Right edges
-                 pmp_2 = a4(1,i,k) + 2.*gam(i,k)
+                 pmp_2 = a1(i,k) + 2.*gam(i,k)
                  lac_2 = pmp_2 - 1.5*gam(i,k-1)
-                 a4(3,i,k) = min(max(a4(3,i,k), min(a4(1,i,k), pmp_2, lac_2)),    &
-                                     max(a4(1,i,k), pmp_2, lac_2) )
+                 ar(i,k) = min(max(ar(i,k), min(a1(i,k), pmp_2, lac_2)),    &
+                                     max(a1(i,k), pmp_2, lac_2) )
              endif
           endif
        enddo
        do i=i1,i2
-          a4(4,i,k) = 3.*(2.*a4(1,i,k) - (a4(2,i,k)+a4(3,i,k)))
+          a6(i,k) = 3.*(2.*a1(i,k) - (al(i,k)+ar(i,k)))
        enddo
      else      ! kord = 11
        do i=i1,i2
          if ( ext5(i,k) .and. (ext5(i,k-1) .or. ext5(i,k+1)) ) then
 ! Noisy region:
-              a4(2,i,k) = a4(1,i,k)
-              a4(3,i,k) = a4(1,i,k)
-              a4(4,i,k) = 0.
+              al(i,k) = a1(i,k)
+              ar(i,k) = a1(i,k)
+              a6(i,k) = 0.
          else
-              a4(4,i,k) = 3.*(2.*a4(1,i,k) - (a4(2,i,k)+a4(3,i,k)))
+              a6(i,k) = 3.*(2.*a1(i,k) - (al(i,k)+ar(i,k)))
          endif
        enddo
      endif
 
 ! Additional constraint to ensure positivity
-     if ( iv==0 ) call cs_limiters(im, extm(i1,k), a4(1,i1,k), 0)
+     if ( iv==0 ) call cs_limiters(im, extm(i1,k), a1(i1,k), al(i1,k), ar(i1,k), a6(i1,k), 0)
 
   enddo      ! k-loop
 
@@ -2491,30 +2512,38 @@ endif        ! end last_step check
 !----------------------------------
   if ( iv==0 ) then
      do i=i1,i2
-        a4(3,i,km) = max(0., a4(3,i,km))
+        ar(i,km) = max(0., ar(i,km))
      enddo
   elseif ( iv .eq. -1 ) then
       do i=i1,i2
-         if ( a4(3,i,km)*a4(1,i,km) <= 0. )  a4(3,i,km) = 0.
+         if ( ar(i,km)*a1(i,km) <= 0. )  ar(i,km) = 0.
       enddo
   endif
 
   do k=km-1,km
      do i=i1,i2
-        a4(4,i,k) = 3.*(2.*a4(1,i,k) - (a4(2,i,k)+a4(3,i,k)))
+        a6(i,k) = 3.*(2.*a1(i,k) - (al(i,k)+ar(i,k)))
      enddo
-     if(k==(km-1)) call cs_limiters(im, extm(i1,k), a4(1,i1,k), 2)
-     if(k== km   ) call cs_limiters(im, extm(i1,k), a4(1,i1,k), 1)
+     if(k==(km-1)) call cs_limiters(im, extm(i1,k), a1(i1,k), al(i1,k), ar(i1,k), a6(i1,k), 2)
+     if(k== km   ) call cs_limiters(im, extm(i1,k), a1(i1,k), al(i1,k), ar(i1,k), a6(i1,k), 1)
   enddo
 
+  do k=1,km
+     do i=i1,i2
+        a4(2,i,k) = al(i,k)
+        a4(3,i,k) = ar(i,k)
+        a4(4,i,k) = a6(i,k)
+     enddo
+  enddo
  end subroutine cs_profile
 
 
- subroutine cs_limiters(im, extm, a4, iv)
+ subroutine cs_limiters(im, extm, a1, al, ar, a6, iv)
  integer, intent(in) :: im
  integer, intent(in) :: iv
  logical, intent(in) :: extm(im)
- real , intent(inout) :: a4(4,im)   !< PPM array
+ real , intent(in)    :: a1(im)
+ real , intent(inout) :: al(im), ar(im), a6(im)   !< unit-stride copies of a4(2:4,:)
 ! LOCAL VARIABLES:
  real  da1, da2, a6da
  integer i
@@ -2522,24 +2551,24 @@ endif        ! end last_step check
  if ( iv==0 ) then
 ! Positive definite constraint
     do i=1,im
-    if( a4(1,i)<=0.) then
-        a4(2,i) = a4(1,i)
-        a4(3,i) = a4(1,i)
-        a4(4,i) = 0.
+    if( a1(i)<=0.) then
+        al(i) = a1(i)
+        ar(i) = a1(i)
+        a6(i) = 0.
     else
-      if( abs(a4(3,i)-a4(2,i)) < -a4(4,i) ) then
-         if( (a4(1,i)+0.25*(a4(3,i)-a4(2,i))**2/a4(4,i)+a4(4,i)*r12) < 0. ) then
+      if( abs(ar(i)-al(i)) < -a6(i) ) then
+         if( (a1(i)+0.25*(ar(i)-al(i))**2/a6(i)+a6(i)*r12) < 0. ) then
 ! local minimum is negative
-             if( a4(1,i)<a4(3,i) .and. a4(1,i)<a4(2,i) ) then
-                 a4(3,i) = a4(1,i)
-                 a4(2,i) = a4(1,i)
-                 a4(4,i) = 0.
-             elseif( a4(3,i) > a4(2,i) ) then
-                 a4(4,i) = 3.*(a4(2,i)-a4(1,i))
-                 a4(3,i) = a4(2,i) - a4(4,i)
+             if( a1(i)<ar(i) .and. a1(i)<al(i) ) then
+                 ar(i) = a1(i)
+                 al(i) = a1(i)
+                 a6(i) = 0.
+             elseif( ar(i) > al(i) ) then
+                 a6(i) = 3.*(al(i)-a1(i))
+                 ar(i) = al(i) - a6(i)
              else
-                 a4(4,i) = 3.*(a4(3,i)-a4(1,i))
-                 a4(2,i) = a4(3,i) - a4(4,i)
+                 a6(i) = 3.*(ar(i)-a1(i))
+                 al(i) = ar(i) - a6(i)
              endif
          endif
       endif
@@ -2547,20 +2576,20 @@ endif        ! end last_step check
     enddo
  elseif ( iv==1 ) then
     do i=1,im
-      if( (a4(1,i)-a4(2,i))*(a4(1,i)-a4(3,i))>=0. ) then
-         a4(2,i) = a4(1,i)
-         a4(3,i) = a4(1,i)
-         a4(4,i) = 0.
+      if( (a1(i)-al(i))*(a1(i)-ar(i))>=0. ) then
+         al(i) = a1(i)
+         ar(i) = a1(i)
+         a6(i) = 0.
       else
-         da1  = a4(3,i) - a4(2,i)
+         da1  = ar(i) - al(i)
          da2  = da1**2
-         a6da = a4(4,i)*da1
+         a6da = a6(i)*da1
          if(a6da < -da2) then
-            a4(4,i) = 3.*(a4(2,i)-a4(1,i))
-            a4(3,i) = a4(2,i) - a4(4,i)
+            a6(i) = 3.*(al(i)-a1(i))
+            ar(i) = al(i) - a6(i)
          elseif(a6da > da2) then
-            a4(4,i) = 3.*(a4(3,i)-a4(1,i))
-            a4(2,i) = a4(3,i) - a4(4,i)
+            a6(i) = 3.*(ar(i)-a1(i))
+            al(i) = ar(i) - a6(i)
          endif
       endif
     enddo
@@ -2568,19 +2597,19 @@ endif        ! end last_step check
 ! Standard PPM constraint
     do i=1,im
       if( extm(i) ) then
-         a4(2,i) = a4(1,i)
-         a4(3,i) = a4(1,i)
-         a4(4,i) = 0.
+         al(i) = a1(i)
+         ar(i) = a1(i)
+         a6(i) = 0.
       else
-         da1  = a4(3,i) - a4(2,i)
+         da1  = ar(i) - al(i)
          da2  = da1**2
-         a6da = a4(4,i)*da1
+         a6da = a6(i)*da1
          if(a6da < -da2) then
-            a4(4,i) = 3.*(a4(2,i)-a4(1,i))
-            a4(3,i) = a4(2,i) - a4(4,i)
+            a6(i) = 3.*(al(i)-a1(i))
+            ar(i) = al(i) - a6(i)
          elseif(a6da > da2) then
-            a4(4,i) = 3.*(a4(3,i)-a4(1,i))
-            a4(2,i) = a4(3,i) - a4(4,i)
+            a6(i) = 3.*(ar(i)-a1(i))
+            al(i) = ar(i) - a6(i)
          endif
       endif
     enddo
